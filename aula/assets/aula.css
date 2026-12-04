@@ -1592,6 +1592,7 @@ input[type=file] {
 .res-icon-file { background: #f4f1ea; color: #8a6a2f; }
 .res-icon-scorm { background: #eaf6f0; color: var(--c-ok); }
 .res-icon-folder { background: #fdf3dc; color: #b07d1a; }
+.res-icon-bulk { background: #eef4fb; color: var(--c-blue); }
 
 /* Carpetas del índice: se abren en el sitio y su contenido va sangrado debajo */
 .res-folder {
@@ -1746,6 +1747,12 @@ input[type=file] {
 
 .type-card strong {
     color: var(--c-navy);
+}
+
+/* Subir varios archivos: va al final del todo, separada de los tipos. */
+.type-card-bulk {
+    grid-column: 1 / -1;
+    border-style: dashed;
 }
 
 .type-card small {

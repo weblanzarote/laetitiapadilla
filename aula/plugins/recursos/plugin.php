@@ -63,6 +63,28 @@ abstract class FileResourceType extends ResourceType
         return $f ? strtoupper(Files::ext($f['name'])) . ' · ' . fmt_size((int)$f['size']) : '';
     }
 
+    public function bulkExtensions(): array
+    {
+        return $this->extensions();
+    }
+
+    /** Prioridad al repartir los archivos de una subida múltiple entre los tipos. */
+    protected function bulkPriority(): int
+    {
+        return 20;
+    }
+
+    public function bulkClaim(array $in): int
+    {
+        return in_array(Files::ext($in['name']), $this->extensions(), true) ? $this->bulkPriority() : 0;
+    }
+
+    public function bulkSave(array $res, array $in): array
+    {
+        Files::checkExt($in, $this->extensions());
+        return ['file_id' => Files::store($in, 'resource', (int)$res['id'])];
+    }
+
     protected function downloadButton(array $f, string $label = 'Descargar'): string
     {
         return '<a class="btn btn-ghost" href="' . e(Files::url($f, true)) . '">' . icon('download') . ' ' . e($label) . '</a>';
@@ -114,6 +136,11 @@ class AudioResource extends FileResourceType
         $data['allow_download'] = !empty($_POST['allow_download']);
         $data['transcript'] = Html::clean((string)($_POST['transcript'] ?? ''));
         return $data;
+    }
+
+    public function bulkSave(array $res, array $in): array
+    {
+        return parent::bulkSave($res, $in) + ['allow_download' => true, 'transcript' => ''];
     }
 
     public function render(array $res, array $course): string
@@ -398,6 +425,12 @@ class FileDownloadResource extends FileResourceType
     protected function extensions(): array
     {
         return ['doc', 'docx', 'odt', 'rtf', 'txt', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'ods', 'csv', 'zip', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'mp3', 'mp4', 'epub'];
+    }
+
+    /** Cajón de sastre: solo se queda lo que no reclame un tipo más concreto. */
+    protected function bulkPriority(): int
+    {
+        return 10;
     }
 
     public function render(array $res, array $course): string

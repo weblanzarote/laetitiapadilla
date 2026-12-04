@@ -11,5 +11,10 @@
                 <small><?= e($t->help()) ?></small>
             </a>
         <?php endforeach; ?>
+        <a class="type-card type-card-bulk" href="<?= url('resource/bulk', $params) ?>">
+            <span class="res-icon res-icon-bulk"><?= icon('file-circle-plus') ?></span>
+            <strong>Subir varios archivos</strong>
+            <small>Varios PDF, audios, imágenes… de una vez: se crea un contenido por archivo.</small>
+        </a>
     </div>
 </details>

@@ -55,6 +55,28 @@ class Scorm
 
     // ─── Importación ─────────────────────────────────────────────
 
+    /** ¿Un ZIP recibido parece un paquete SCORM (lleva imsmanifest.xml)? */
+    public static function looksLikePackage(string $path): bool
+    {
+        if (!class_exists('ZipArchive')) {
+            return false;
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            return false;
+        }
+        $found = false;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string)$zip->getNameIndex($i);
+            if (preg_match('~(^|/)imsmanifest\.xml$~i', $name) && !str_starts_with($name, '__MACOSX/')) {
+                $found = true;
+                break;
+            }
+        }
+        $zip->close();
+        return $found;
+    }
+
     /** Descomprime y registra un paquete. Devuelve el id. */
     public static function import(array $in): int
     {
@@ -406,6 +428,21 @@ class ScormResource extends ResourceType
         }
         $data['toc'] = !empty($_POST['toc']);
         return $data;
+    }
+
+    public function bulkExtensions(): array
+    {
+        return ['zip'];
+    }
+
+    public function bulkClaim(array $in): int
+    {
+        return Files::ext($in['name']) === 'zip' && Scorm::looksLikePackage($in['path']) ? 30 : 0;
+    }
+
+    public function bulkSave(array $res, array $in): array
+    {
+        return ['package_id' => Scorm::import($in), 'toc' => true];
     }
 
     public function meta(array $res): string

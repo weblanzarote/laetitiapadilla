@@ -19,6 +19,17 @@ function resource_or_404(int $id): array
     return $r;
 }
 
+/** Título a partir del nombre de un archivo: sin extensión, legible y con mayúscula. */
+function bulk_title(string $filename): string
+{
+    $name = pathinfo($filename, PATHINFO_FILENAME);
+    $name = trim(preg_replace('/\s+/u', ' ', str_replace(['_', '-'], ' ', $name)));
+    if ($name === '') {
+        $name = 'Archivo';
+    }
+    return mb_substr(mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1), 0, 200);
+}
+
 // ─── Ver curso ───────────────────────────────────────────────────
 
 Router::add('course', function () {
@@ -338,6 +349,110 @@ Router::add('resource/edit', function () {
     View::page('course/resource_form', [
         'res' => $res, 'type' => $type, 'course' => $course, 'locations' => Courses::locations((int)$course['id']), 'error' => $error,
     ], ($res['id'] ? 'Editar: ' : 'Añadir: ') . $type->label(), [
+        'crumbs' => [['Mis cursos', url()], [$course['title'], url('course', ['id' => $course['id']])]],
+    ]);
+}, 'teacher');
+
+/**
+ * Subida de varios archivos a la vez: crea un contenido por archivo, eligiendo
+ * el tipo según la extensión (PDF, audio, vídeo, SCORM o archivo descargable).
+ */
+Router::add('resource/bulk', function () {
+    $folder = gint('parent_id') ? Courses::resource(gint('parent_id')) : null;
+    $folder = $folder && Courses::isFolder($folder) ? $folder : null;
+    $section = Courses::section($folder ? (int)$folder['section_id'] : gint('section_id'));
+    if (!$section) {
+        throw new HttpError('Elige un apartado.', 404);
+    }
+    $course = course_or_404((int)$section['course_id']);
+    $base = ['id' => 0, 'course_id' => (int)$course['id'], 'section_id' => (int)$section['id'], 'parent_id' => $folder ? (int)$folder['id'] : 0];
+    $error = null;
+
+    // Tipos que admiten archivos y extensiones que acepta el campo, sin repetir.
+    $exts = [];
+    foreach (ResourceTypes::all() as $t) {
+        foreach ($t->bulkExtensions() as $e) {
+            $exts[$e] = true;
+        }
+    }
+    $exts = array_keys($exts);
+    sort($exts);
+
+    if (is_post()) {
+        $visible = empty($_POST['visible']) ? 0 : 1;
+        [$locSection, $locParent] = array_map('intval', explode(':', p('location') . ':0'));
+        $location = Courses::validLocation($base, $locSection, $locParent);
+        if ($location) {
+            [$base['section_id'], $base['parent_id']] = $location;
+        }
+        $files = [];
+        $added = 0;
+        $failed = [];
+        try {
+            $files = Files::incoming('files');
+            if (!$files) {
+                throw new UserError('Elige los archivos que quieres subir.');
+            }
+            // Por orden de nombre, para que queden en el curso como en el ordenador.
+            usort($files, fn($a, $b) => strnatcasecmp($a['name'], $b['name']));
+            foreach ($files as $in) {
+                $type = null;
+                $best = 0;
+                foreach (ResourceTypes::all() as $t) {
+                    $claim = $t->bulkClaim($in);
+                    if ($claim > $best) {
+                        $best = $claim;
+                        $type = $t;
+                    }
+                }
+                if (!$type) {
+                    $failed[] = $in['name'] . ' (tipo de archivo no admitido)';
+                    Files::discard($in);
+                    continue;
+                }
+                $res = $base + ['type' => $type->id(), 'title' => bulk_title($in['name']), 'description' => '', 'data' => [], 'visible' => $visible];
+                $res['id'] = Db::insert('resources', [
+                    'course_id' => $res['course_id'], 'section_id' => $res['section_id'], 'parent_id' => $res['parent_id'],
+                    'type' => $type->id(), 'title' => $res['title'], 'description' => '', 'data' => '{}', 'visible' => $visible,
+                    'sort' => Courses::nextSort('resources', ['section_id' => (int)$res['section_id'], 'parent_id' => (int)$res['parent_id']]),
+                    'created_at' => time(), 'updated_at' => time(),
+                ]);
+                try {
+                    $data = $type->bulkSave($res, $in);
+                } catch (Throwable $e) {
+                    Files::deleteContext('resource', (int)$res['id']);
+                    Db::delete('resources', 'id = ?', [$res['id']]);
+                    Files::discard($in);
+                    $failed[] = $in['name'] . ' (' . $e->getMessage() . ')';
+                    continue;
+                }
+                Db::update('resources', [
+                    'data' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'updated_at' => time(),
+                ], 'id = ?', [$res['id']]);
+                do_action('resource_saved', Courses::resource((int)$res['id']), true);
+                $added++;
+            }
+            if (!$added) {
+                throw new UserError('No se pudo añadir nada. ' . implode('. ', $failed));
+            }
+            flash('ok', $added === 1 ? 'Contenido añadido.' : $added . ' contenidos añadidos.');
+            if ($failed) {
+                flash('error', 'No se pudieron añadir: ' . implode('; ', $failed) . '.');
+            }
+            redirect_to(url('course', ['id' => $course['id']]) . ($base['parent_id'] ? '#r' . $base['parent_id'] : '#s' . $base['section_id']));
+        } catch (UserError $e) {
+            foreach ($files as $in) {
+                Files::discard($in);
+            }
+            $error = $e->getMessage();
+        }
+    }
+
+    View::page('course/resource_bulk', [
+        'course' => $course, 'section' => $section, 'folder' => $folder, 'base' => $base,
+        'locations' => Courses::locations((int)$course['id']), 'extensions' => $exts, 'error' => $error,
+    ], 'Subir varios archivos', [
         'crumbs' => [['Mis cursos', url()], [$course['title'], url('course', ['id' => $course['id']])]],
     ]);
 }, 'teacher');

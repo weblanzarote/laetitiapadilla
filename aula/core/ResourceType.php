@@ -82,6 +82,34 @@ abstract class ResourceType
         return '';
     }
 
+    /**
+     * Subida de varios archivos a la vez: extensiones que este tipo admite
+     * (vacío = no participa). Solo sirven para el campo «accept» del formulario.
+     */
+    public function bulkExtensions(): array
+    {
+        return [];
+    }
+
+    /**
+     * ¿Se hace cargo este tipo de un archivo recién recibido? Devuelve con qué
+     * prioridad (0 = no); entre varios que lo admiten, gana la más alta.
+     * $in es un archivo de Files::incoming().
+     */
+    public function bulkClaim(array $in): int
+    {
+        return 0;
+    }
+
+    /**
+     * Guarda un archivo recibido como contenido nuevo y devuelve sus datos.
+     * El recurso ya existe (tiene id). Lanza UserError si algo no es válido.
+     */
+    public function bulkSave(array $resource, array $in): array
+    {
+        throw new UserError('Este tipo de contenido no se puede crear subiendo archivos.');
+    }
+
     /** Al duplicar un curso: devuelve los datos para la copia. */
     public function duplicate(array $resource, array $copy): array
     {

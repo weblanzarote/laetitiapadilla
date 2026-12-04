@@ -32,6 +32,11 @@ CyberPanel o crear una base de datos MySQL y configurarla en `aula/config.local.
 - **Apartados y contenidos**: dentro del curso, «Nuevo apartado» (Gramática, Música, Unité 1…)
   y, en cada apartado, «Añadir contenido»: PDF, audio, vídeo, página de texto, enlace, archivo
   o paquete SCORM. Todo se puede ocultar, ordenar con las flechas y editar.
+- **Subir varios archivos de una vez**: en «Añadir contenido o carpeta» › **Subir varios
+  archivos**. Se eligen todos de golpe (o se arrastran) y se crea un contenido por archivo,
+  con el tipo que le toca según el archivo (PDF, audio, vídeo, paquete SCORM o descargable) y
+  el título tomado del nombre, sin la extensión. Se añaden por orden de nombre y luego se les
+  cambia el título o se ordenan como cualquier otro contenido.
 - **Duplicar** un apartado con todo su contenido (botón de copiar en su cabecera) o un solo
   contenido (botón de copiar junto a él). La copia aparece justo debajo con «(copia)».
 - **Carpetas**: en «Añadir contenido o carpeta» › Carpeta. Agrupan contenidos dentro de un
