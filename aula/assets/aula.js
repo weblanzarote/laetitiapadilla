@@ -257,6 +257,124 @@
         });
     }
 
+    // ─── Soltar archivos en un apartado o carpeta ────────────────
+
+    var dropChunk = parseInt(($('meta[name="upload-chunk"]') || {}).content, 10) || 1048576;
+    var dropMax = parseInt(($('meta[name="upload-max"]') || {}).content, 10) || 0;
+
+    function dragHasFiles(e) {
+        var t = e.dataTransfer;
+        if (!t) return false;
+        if (t.types) {
+            for (var i = 0; i < t.types.length; i++) {
+                if (t.types[i] === 'Files') return true;
+            }
+        }
+        return false;
+    }
+
+    /** Archivos soltados, sin las carpetas (que el navegador no sabe subir). */
+    function droppedFiles(e) {
+        var files = Array.prototype.slice.call(e.dataTransfer.files || []);
+        var items = e.dataTransfer.items;
+        var folders = 0;
+        if (items && items.length === files.length && items[0] && items[0].webkitGetAsEntry) {
+            var keep = [];
+            for (var i = 0; i < items.length; i++) {
+                var entry = null;
+                try { entry = items[i].webkitGetAsEntry(); } catch (err) { entry = null; }
+                if (entry && entry.isDirectory) {
+                    folders++;
+                } else {
+                    keep.push(files[i]);
+                }
+            }
+            files = keep;
+        }
+        return { files: files, folders: folders };
+    }
+
+    function clearDropZones() {
+        $$('[data-drop].is-drop').forEach(function (z) { z.classList.remove('is-drop'); });
+    }
+
+    function dropUpload(zone, files) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = zone.getAttribute('data-drop');
+        form.enctype = 'multipart/form-data';
+        form.className = 'drop-form';
+
+        [['_csrf', csrf], ['visible', '1']].forEach(function (pair) {
+            var h = document.createElement('input');
+            h.type = 'hidden';
+            h.name = pair[0];
+            h.value = pair[1];
+            form.appendChild(h);
+        });
+
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.name = 'files[]';
+        input.multiple = true;
+        input.hidden = true;
+        input.setAttribute('data-chunked', 'files');
+        input.setAttribute('data-chunk-size', dropChunk);
+        input.setAttribute('data-max-size', dropMax);
+        var dt = new DataTransfer();
+        files.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+        form.appendChild(input);
+
+        zone.appendChild(form);
+        uploadThenSubmit(form);
+    }
+
+    if ($('[data-drop]')) {
+        // Sin esto, el navegador abriría el archivo soltado en vez de subirlo.
+        ['dragover', 'drop'].forEach(function (ev) {
+            document.addEventListener(ev, function (e) {
+                if (dragHasFiles(e) && !e.target.closest('input[type=file]')) e.preventDefault();
+            });
+        });
+
+        document.addEventListener('dragover', function (e) {
+            if (!dragHasFiles(e) || e.target.closest('input[type=file]')) return;
+            var zone = e.target.closest('[data-drop]');
+            if (zone && zone.classList.contains('is-drop')) return;
+            clearDropZones();
+            if (zone) {
+                zone.classList.add('is-drop');
+                e.dataTransfer.dropEffect = 'copy';
+            }
+        });
+
+        document.addEventListener('dragleave', function (e) {
+            if (!e.relatedTarget || !e.relatedTarget.closest('[data-drop]')) clearDropZones();
+        });
+
+        document.addEventListener('drop', function (e) {
+            clearDropZones();
+            if (!dragHasFiles(e) || e.target.closest('input[type=file]')) return;
+            var zone = e.target.closest('[data-drop]');
+            if (!zone) return;
+            var got = droppedFiles(e);
+            if (!got.files.length) {
+                window.alert(got.folders
+                    ? 'Las carpetas no se pueden soltar aquí: ábrela y suelta los archivos que tiene dentro.'
+                    : 'No he recibido ningún archivo. Inténtalo otra vez.');
+                return;
+            }
+            if (got.folders) {
+                window.alert('Las carpetas no se pueden soltar aquí, así que subo solo los archivos sueltos. Para lo que hay dentro de una carpeta, ábrela y suéltalo.');
+            }
+            var dest = zone.getAttribute('data-drop-label') || '';
+            var n = got.files.length;
+            if (!window.confirm('¿Añadir ' + (n === 1 ? 'este archivo' : 'estos ' + n + ' archivos') + (dest ? ' a «' + dest + '»' : '') + '?')) return;
+            dropUpload(zone, got.files);
+        });
+    }
+
     // ─── Editor de texto enriquecido (Quill) ─────────────────────
 
     var editorAreas = $$('textarea[data-editor]');

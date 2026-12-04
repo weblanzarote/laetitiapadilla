@@ -51,7 +51,7 @@ $lists = compact('teacher', 'children', 'status', 'folders', 'locations', 'types
 <?php endif; ?>
 
 <?php foreach ($sections as $i => $s): $sid = (int)$s['id']; $items = $resources[$sid] ?? []; ?>
-    <section class="unit card<?= (int)$s['visible'] ? '' : ' is-hidden' ?>" id="s<?= $sid ?>">
+    <section class="unit card<?= (int)$s['visible'] ? '' : ' is-hidden' ?>" id="s<?= $sid ?>"<?= $teacher ? ' data-drop="' . e(url('resource/bulk', ['section_id' => $sid])) . '" data-drop-label="' . e($s['title']) . '"' : '' ?>>
         <header class="unit-head">
             <h2 class="unit-title"><?= e($s['title']) ?></h2>
             <?php if ($teacher): ?>

@@ -37,6 +37,8 @@ CyberPanel o crear una base de datos MySQL y configurarla en `aula/config.local.
   con el tipo que le toca según el archivo (PDF, audio, vídeo, paquete SCORM o descargable) y
   el título tomado del nombre, sin la extensión. Se añaden por orden de nombre y luego se les
   cambia el título o se ordenan como cualquier otro contenido.
+  Más rápido aún: **se pueden arrastrar los archivos desde el ordenador y soltarlos encima
+  del apartado (o de una carpeta)** en la página del curso; pide confirmación y los sube ahí.
 - **Duplicar** un apartado con todo su contenido (botón de copiar en su cabecera) o un solo
   contenido (botón de copiar junto a él). La copia aparece justo debajo con «(copia)».
 - **Carpetas**: en «Añadir contenido o carpeta» › Carpeta. Agrupan contenidos dentro de un

@@ -1749,6 +1749,17 @@ input[type=file] {
     color: var(--c-navy);
 }
 
+/* Soltar archivos encima de un apartado o de una carpeta para subirlos */
+[data-drop].is-drop {
+    outline: 2px dashed var(--c-blue);
+    outline-offset: 3px;
+    background: #eef4fb;
+}
+
+.drop-form {
+    margin-top: .6rem;
+}
+
 /* Subir varios archivos: va al final del todo, separada de los tipos. */
 .type-card-bulk {
     grid-column: 1 / -1;

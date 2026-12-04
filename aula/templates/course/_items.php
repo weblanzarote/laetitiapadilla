@@ -19,7 +19,7 @@
         $newTab = !$isFolder && $type->opensNewTab($r);
         $meta = $isFolder ? plural($total, 'contenido', 'contenidos') : $type->meta($r);
         ?>
-        <li class="res-item<?= $isFolder ? ' res-folder' : '' ?><?= (int)$r['visible'] ? '' : ' is-hidden' ?><?= $st && !empty($st['done']) ? ' is-done' : '' ?>" id="r<?= $rid ?>">
+        <li class="res-item<?= $isFolder ? ' res-folder' : '' ?><?= (int)$r['visible'] ? '' : ' is-hidden' ?><?= $st && !empty($st['done']) ? ' is-done' : '' ?>" id="r<?= $rid ?>"<?= $isFolder && $teacher ? ' data-drop="' . e(url('resource/bulk', ['parent_id' => $rid])) . '" data-drop-label="' . e($r['title']) . '"' : '' ?>>
             <?php if ($isFolder): ?>
                 <button type="button" class="res-link folder-toggle" aria-expanded="false" aria-controls="f<?= $rid ?>">
                     <span class="res-icon res-icon-folder"><?= icon('folder') ?><?= icon('folder-open') ?></span>

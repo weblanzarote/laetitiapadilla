@@ -25,6 +25,8 @@ $siteName = (string)setting('site_name', 'Aula virtual');
     <title><?= e($title) ?> · <?= e($siteName) ?></title>
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <meta name="aula-base" content="<?= e(base_path()) ?>">
+    <meta name="upload-chunk" content="<?= Files::chunkBytes() ?>">
+    <meta name="upload-max" content="<?= Files::maxBytes() ?>">
     <link rel="icon" type="image/png" href="<?= e(base_path()) ?>../favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
